@@ -89,8 +89,12 @@ workers0. Best — максимум целого val correct_count, ties ран�
 evaluation_protocol.py и evaluation_data.py реализуют all18 gate, evaluation freeze,
 LP/PEFT best reload, validation/test inference, predictions/checksums и EVALUATED.
 Test запускается только явными --prepare-test и --run после проверки оценки.
-**Norms, численный статистический анализ и итоговый research COMPLETE ещё
-не реализованы.** Сбор test возвращает research_complete=false; p-values пока не вычислены.
+После test отдельный `study_analysis.py` проверяет все18 evaluations и считает
+FP32 нормы15 LoRA best, macro-F1/per-class/confusions, затраты,18 exact McNemar
+с общей Holm и class-stratified bootstrap5000. Команды, результаты и ограничения —
+[анализ после test](lora_docs_updated/14-final-analysis.md). Training/evaluation freeze
+и их исходники не изменяются. Сбор test сохраняет прежнюю семантику
+research_complete=false; завершение численного анализа отмечает отдельный ANALYZED.
 
 ## Проверки
 

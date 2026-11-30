@@ -89,8 +89,12 @@ study_configs.statistics_spec закрепляет эти18 гипотез и bo
 study_results собирает training-артефакты обеих серий и исключает неполную серию.
 Отдельные test evaluation/predictions и их проверяемый сбор реализованы в
 evaluate.py/evaluation_protocol.py/evaluation_data.py; порядок — [13-evaluation.md](13-evaluation.md).
-Norms/McNemar/bootstrap/итоговые test-графики ещё не реализованы. Наличие кода
-оценки не означает, что test уже запускался или исследование завершено.
+Norms/McNemar/Holm/bootstrap и итоговые test-графики реализованы отдельно в
+study_analysis.py/study_norms.py/study_statistics.py/plot_study_analysis.py.
+30.11.2026 выполнен анализ всех18 test-моделей и15 LoRA best; команды,
+проверка и выводы — [14-final-analysis.md](14-final-analysis.md).
+Наличие исходников само по себе не означает завершённый анализ: для конкретного
+набора требуются output checksums и ANALYZED. Исходный pre-test контракт выше сохранён.
 
 Основания: [McNemar](https://www.statsmodels.org/stable/generated/statsmodels.stats.contingency_tables.mcnemar.html),
 [Holm](https://www.statsmodels.org/stable/generated/statsmodels.stats.multitest.multipletests.html).

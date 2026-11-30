@@ -106,8 +106,10 @@ python evaluate.py --collect --output artifacts/analysis-v2/evaluated-finals-v2.
 ```
 
 Сбор требует все18 EVALUATED с одним gate/test manifest и проверенными predictions.
-Результат test_evaluated=true, research_complete=false: нормы и статистический
-анализ ещё следующий этап. McNemar/Holm/bootstrap не заменяются aggregate accuracy.
+Результат коллектора test_evaluated=true, research_complete=false: нормы и
+статистика относятся к отдельному [этапу анализа](14-final-analysis.md),
+выполненному30.11.2026. Прежний evaluation JSON при этом не переписывается.
+McNemar/Holm/bootstrap используют парные predictions, а не только aggregate accuracy.
 M-iso/M-16 используется в обеих сериях как одна модель каждого seed.
 
 Для сохранения новой версии оценки нужны её Git-коммит и evaluation-v2.json,
