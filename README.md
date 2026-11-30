@@ -22,6 +22,10 @@ M-16 идентичен M-iso и используется в обеих сери
 [пошаговый запуск v2](lora_docs_updated/09-v2-runs.md),
 [план анализа](lora_docs_updated/05-analysis.md).
 
+После18 final-обучений — [отдельная оценка v2](lora_docs_updated/13-evaluation.md):
+evaluation freeze, проверка best на validation, test manifest, predictions и
+проверяемый сбор. Training-артефакты при этом не изменяются.
+
 ## Быстрый порядок
 
 Python3.12, requirements.txt с прежним CUDA PyTorch2.8/cu126, одна видимая GPU.
@@ -81,10 +85,12 @@ python study_queue.py --run --plan runs-v2.json --executor rtx3060 --admission �
 workers0. Best — максимум целого val correct_count, ties ранняя эпоха; LR ties
 меньшее значение. Все final начинаются с pretrained; LP/LR weights не переносятся.
 
-**Test evaluation, predictions, norms, численный статистический анализ и final
-COMPLETE ещё не реализованы.** На этом этапе final заканчивается TRAINED с
-нулевым доступом к test loader и test-полями null. Дизайн анализа зафиксирован
-в плане; замена статистической семьи не означает, что p-values уже вычислены.
+Обучение заканчивается TRAINED с test-полями null. Отдельные evaluate.py,
+evaluation_protocol.py и evaluation_data.py реализуют all18 gate, evaluation freeze,
+LP/PEFT best reload, validation/test inference, predictions/checksums и EVALUATED.
+Test запускается только явными --prepare-test и --run после проверки оценки.
+**Norms, численный статистический анализ и итоговый research COMPLETE ещё
+не реализованы.** Сбор test возвращает research_complete=false; p-values пока не вычислены.
 
 ## Проверки
 

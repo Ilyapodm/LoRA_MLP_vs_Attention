@@ -87,8 +87,10 @@ sqrt(sum||deltaW||F² / sum||W_base||F²). Хранить layer/group/name/rank/
 
 study_configs.statistics_spec закрепляет эти18 гипотез и bootstrap в каждом плане.
 study_results собирает training-артефакты обеих серий и исключает неполную серию.
-Численная реализация test evaluation/predictions/norms/McNemar/bootstrap/графиков
-ещё не выполнена; это следующий этап, не результат уже прошедшего анализа v2.
+Отдельные test evaluation/predictions и их проверяемый сбор реализованы в
+evaluate.py/evaluation_protocol.py/evaluation_data.py; порядок — [13-evaluation.md](13-evaluation.md).
+Norms/McNemar/bootstrap/итоговые test-графики ещё не реализованы. Наличие кода
+оценки не означает, что test уже запускался или исследование завершено.
 
 Основания: [McNemar](https://www.statsmodels.org/stable/generated/statsmodels.stats.contingency_tables.mcnemar.html),
 [Holm](https://www.statsmodels.org/stable/generated/statsmodels.stats.multitest.multipletests.html).

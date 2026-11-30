@@ -51,8 +51,9 @@ LR создаёт config/environment/status/history/updates/metrics/best, checks
 Final сохраняет TRAINED/training_checksums и immutable training_status.json.
 status.json — отдельный progress для будущей evaluation. Metrics/best обучения
 не переписываются test-данными. Численно невалидный final блокирует серию.
-Предсказания test и итоговый COMPLETE требуют отдельного этапа evaluation,
-который пока не реализован.
+Предсказания test и маркер EVALUATED создаются отдельным этапом evaluation:
+evaluate.py/evaluation_protocol.py/evaluation_data.py, [13-evaluation.md](13-evaluation.md).
+Итоговый research COMPLETE требует ещё норм и статистики.
 
 Штатные локальные Trainer checkpoints сохраняются для выбора и загрузки best,
 но переносимое продолжение/remote sync не являются функциями проекта.
@@ -66,7 +67,9 @@ CUDA synchronize на границах измерения. Setup и export от�
 сбрасываются один раз до train и относятся к train+val, без вложенных reset.
 Стоимость сравнивается внутри одинаковых GPU/profile/CPU/disk/cache.
 
-Все вычислительные файлы перечислены в study_protocol.SOURCE_FILES. Изменение
+Вычислительные исходники обучения перечислены в study_protocol.SOURCE_FILES. Изменение
 реализации требует нового общего плана/архива до серии и повторного preflight.
+Оценка имеет собственный source manifest и evaluation freeze; новые модули
+не изменяют завершённую training release.
 Документация/тесты не меняют computational hash; source archive имеет отдельный
 manifest всех распространяемых файлов. Передача metadata сохраняет исходные байты.
