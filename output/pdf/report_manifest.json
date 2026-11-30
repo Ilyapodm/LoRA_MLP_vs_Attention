@@ -1,0 +1,146 @@
+{
+  "schema_version": 1,
+  "title": "LoRA placement in ViT: Food101 final v2 report",
+  "pages": 14,
+  "main_text_pages": 5,
+  "numbered_main_sections": 12,
+  "appendices": 7,
+  "tables": 9,
+  "figures": 6,
+  "team_roles": 5,
+  "personal_names_included": false,
+  "roles_are_proposed_not_verified_actual_attribution": true,
+  "template_name": "pp_final_report.tex",
+  "template_sha256": "efe5ed1bce0c62f9bc0046e48c047f562d229f7a3ba428365b0107c512cdb187",
+  "evidence": {
+    "analysis_checksums_sha256": "ec1614fdd3d8aec0cca3dce95d653df391f49eac3820e86bc9587d30239e0ca7",
+    "analysis_json_sha256": "105348405482fbe8b03219288f8b83fbb905343c2eaaa99e2fff8dc1be602ead",
+    "training_audit_sha256": "a45fa93b75cc390d79df3ae39e28108afe5dc5db8e68a6c9cb7d7e5ea49b882c",
+    "lr_selection_sha256": "ea272164e18417b8a743dab36feea2bbb379f7963a531045ffcd095ce82a2a99",
+    "final_plan_hash": "ba2bad270be6123061f477f837a0d5afa433ef704976fca5124624144b9f8988",
+    "models": 18,
+    "lora_models": 15,
+    "norm_matrices": 792,
+    "test_rows_per_model": 25250,
+    "final_updates": 6480,
+    "best_at_epoch10": 10,
+    "lr_outcomes": {
+      "valid": 19,
+      "numerical_invalid": 5
+    },
+    "hypothesis_note": "No directional winner prediction was recorded in the pre-test protocol.",
+    "contribution_note": "Five anonymous example responsibility roles; not a factual attribution of completed work."
+  },
+  "pdf": {
+    "file": "lora_final_report.pdf",
+    "sha256": "b921423d4823a1b617ad907dd5cf477c5599ae5507ebe37e325e6ab88a764547",
+    "bytes": 226705
+  },
+  "verification": {
+    "pdf_text_numerical_spot_checks": "passed",
+    "all_12_main_sections": "passed",
+    "all_14_pages_rendered_and_visually_reviewed": true,
+    "layout_warning_count": 0,
+    "fonts_embedded_with_unicode_maps": 20,
+    "page_bounds_words_checked": 3169,
+    "scientific_inference_or_training_rerun": false
+  },
+  "source_files": {
+    "README.md": {
+      "sha256": "a4a6368380a4df487f4368fd22f027c70f608170602caf4da18b5019b9e454eb",
+      "bytes": 3671
+    },
+    "build_assets.py": {
+      "sha256": "47fef1b838a0c32bb2ef0fa9696ac00f8b61415acd0f6bdc4d41e0a2e8b3ce4a",
+      "bytes": 13243
+    },
+    "build_pdf.sh": {
+      "sha256": "891403f1c122a9c445b489f74f421891e7dcc4782d6b5d58bab3dd2f78349123",
+      "bytes": 930
+    },
+    "evidence.json": {
+      "sha256": "fa5ab1d195fd58e60b686aa02ec6024ddf61f4f09cdfe5eff43e2b649d4ecb4c",
+      "bytes": 896
+    },
+    "figures/both-heatmaps.pdf": {
+      "sha256": "792718dc0f4e71cb744baa08e584982f7191eb3c0bf350e126aedb15e86530ae",
+      "bytes": 19880
+    },
+    "figures/both-heatmaps.png": {
+      "sha256": "c650841649478f74d28c76b3309a1f58cd035bbcfce62629142f7c7d5e7dff4c",
+      "bytes": 49181
+    },
+    "figures/final-validation.pdf": {
+      "sha256": "b30a5775a3744691c07aa2cd5f0bebb7496e8a9d4dbf9d9345a410372c464c0a",
+      "bytes": 18651
+    },
+    "figures/final-validation.png": {
+      "sha256": "a74551083b60dbad4dd8283b098e014cbc47b75da71d7b2b225f79beaf84321c",
+      "bytes": 258706
+    },
+    "figures/lr-validation.pdf": {
+      "sha256": "e501356c3911dbcb02f88a3a61951e21f9e8cb32fcdf0029038fb3877e187d1c",
+      "bytes": 17953
+    },
+    "figures/lr-validation.png": {
+      "sha256": "0960580cc3f5ea990a1bad3148be9aa5fa079d85b08d05be929ee69d0d94f1a8",
+      "bytes": 170876
+    },
+    "figures/paired-effects.pdf": {
+      "sha256": "40efad24481f6d33b612144ef017bac9927970004f76b4f050d3a1c26df235e4",
+      "bytes": 14594
+    },
+    "figures/paired-effects.png": {
+      "sha256": "8424f3a3c71229a8c919caddb08346cd987c574012260fe518040b1798b04e2e",
+      "bytes": 39448
+    },
+    "figures/test-accuracy.pdf": {
+      "sha256": "ff7326dfc5ff496be1a7580b53681b20e1a8128a02756f9c01d1aa44d66c97a1",
+      "bytes": 18122
+    },
+    "figures/test-accuracy.png": {
+      "sha256": "b7094b56ca1c7fa96e9604668e6650b926f52c34e8afb3bfc2104895e429179b",
+      "bytes": 50420
+    },
+    "figures/train-validation-loss.pdf": {
+      "sha256": "7cbaba854fd4fef39b73d6dfc58cb7b362b207daae274deb6da7ef7951e4db5e",
+      "bytes": 36224
+    },
+    "figures/train-validation-loss.png": {
+      "sha256": "ea8f07e5c34820433e0c3589d4194a1584024ec0b8cdd620572d2353cb665fde",
+      "bytes": 202248
+    },
+    "fonts/LICENSE.txt": {
+      "sha256": "f32df582a2aab128c07b2f7e36e7b928dc5f6bd82657b905c04f91459f9e5cf9",
+      "bytes": 5756
+    },
+    "fonts/LiberationMono-Regular.ttf": {
+      "sha256": "f2b83c763e8afd21709333370bed4774337fae82267937e2b5aea7e2fbd922c1",
+      "bytes": 319508
+    },
+    "fonts/LiberationSerif-Bold.ttf": {
+      "sha256": "d754ba427cfe0bca54ae052384baa8f842da5bd6550ad4da024ac441e7a7d5ce",
+      "bytes": 370096
+    },
+    "fonts/LiberationSerif-BoldItalic.ttf": {
+      "sha256": "f17db8af71e24d2066b587546021d4f0b296be389512b658dec3c09affeb11a7",
+      "bytes": 376772
+    },
+    "fonts/LiberationSerif-Italic.ttf": {
+      "sha256": "0e3dea9f8d613e006ccfa62201f33e265d19167bd0907725c3e145368b04fc2e",
+      "bytes": 375632
+    },
+    "fonts/LiberationSerif-Regular.ttf": {
+      "sha256": "058ea80864aef09a23f45cbec2bb5400bc3dfbdea01c3f10538a21fcb497fb74",
+      "bytes": 393576
+    },
+    "report.tex": {
+      "sha256": "27f171a17ba30623ad8a789aa9066aee255a66e19e541786124622b6bf961642",
+      "bytes": 27744
+    },
+    "tables.tex": {
+      "sha256": "d0907f80f32ddcb1a839dce5ae8981c8dbb1457cde52b34ca9ba8f39de01f736",
+      "bytes": 6457
+    }
+  }
+}

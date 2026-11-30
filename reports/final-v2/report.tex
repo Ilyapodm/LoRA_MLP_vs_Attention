@@ -1,0 +1,243 @@
+\documentclass[12pt,a4paper]{article}
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[T2A]{fontenc}
+  \usepackage[utf8]{inputenc}
+\else
+  \usepackage{fontspec}
+  \setmainfont{LiberationSerif-Regular.ttf}[Path=fonts/,
+    BoldFont=LiberationSerif-Bold.ttf,ItalicFont=LiberationSerif-Italic.ttf,
+    BoldItalicFont=LiberationSerif-BoldItalic.ttf]
+  \setmonofont{LiberationMono-Regular.ttf}[Path=fonts/]
+\fi
+\usepackage[russian]{babel}
+\usepackage{geometry}
+\geometry{left=25mm,right=20mm,top=20mm,bottom=20mm}
+\usepackage{setspace}
+\onehalfspacing
+\usepackage{graphicx,booktabs,array,float,enumitem,hyperref,xcolor,amsmath}
+\hypersetup{colorlinks=true,linkcolor=black,urlcolor=blue,
+  pdftitle={LoRA в Attention и MLP: итоговый отчёт},pdfauthor={Проектная команда}}
+\setlength{\parindent}{1.25cm}
+\setlength{\parskip}{0pt}
+\setlength{\textfloatsep}{10pt}
+\setlength{\intextsep}{8pt}
+\setlength{\abovecaptionskip}{5pt}
+\setlist{nosep,leftmargin=1.5em}
+\emergencystretch=1em
+\makeatletter
+\renewcommand\section{\@startsection{section}{1}{0pt}{1.1ex plus .3ex}{.6ex}{\normalfont\large\bfseries}}
+\renewcommand\subsection{\@startsection{subsection}{2}{0pt}{.8ex plus .2ex}{.4ex}{\normalfont\normalsize\bfseries}}
+\makeatother
+\newcommand{\tabnote}[1]{\par\noindent{\footnotesize\setstretch{1.05}#1\par}}
+\newcommand{\reportfigure}[3]{\begin{figure}[H]\centering\includegraphics[width=#2\linewidth]{figures/#1.pdf}\caption{#3}\end{figure}}
+\input{tables.tex}
+\begin{document}
+\hypersetup{pageanchor=false}
+\begin{titlepage}
+\begin{center}
+{\large\textbf{НИЯУ МИФИ}}\\[0.5cm]
+{\large Проектная практика}\\[1cm]
+{\LARGE\textbf{Итоговый отчёт по исследовательскому проекту}}\\[1.5cm]
+{\Large\textbf{Размещение LoRA в Attention и MLP:\\качество и затраты адаптации\\Vision Transformer к Food-101}}\\[1.2cm]
+\end{center}
+\noindent\textbf{Команда:} пять участников.\\
+Персональные данные в данной версии не приводятся.\\[0.4cm]
+\textbf{Эксперимент:} food101-local-v2.\\
+\textbf{Состояние:} 24 LR-пробы, 18 final-моделей, test и численный анализ завершены.\\
+\textbf{Дата отчёта:} 30 ноября 2026 года.
+\vfill
+\begin{center}Москва, 2026\end{center}
+\end{titlepage}
+\hypersetup{pageanchor=true}
+
+\section{Исследовательский вопрос}
+\textbf{Основной:} как размещение LoRA только в Attention, только в MLP и в обеих частях ViT влияет на качество Food-101 при равном числе обучаемых параметров и одинаковой процедуре настройки?
+
+\textbf{Дополнительный:} как меняются качество и затраты при одинаковом ранге $r=16$ каждой адаптируемой матрицы? Равные параметры и равные ранги образуют две отдельные серии: одновременно зафиксировать оба условия для выбранных модулей нельзя.
+
+\section{Гипотеза}
+До test зафиксированы двусторонние сравнения: для каждой пары LoRA-методов $H_0$ означает равенство вероятностей правильного ответа, $H_1$ --- различие. Направленный прогноз победителя в протоколе не записан, поэтому он не приписывается исследованию ретроспективно.
+
+В пилоте Both продолжал улучшать validation к пятой эпохе. Это мотивировало общий лимит в десять эпох для всех методов; ожидание полного схождения или обязательного превосходства Both не вводилось.
+
+\section{Исходная модель и baseline}
+Использован \texttt{google/vit-base-patch16-224-in21k}: ViT-B/16, предобученный на ImageNet-21k~\cite{vit,model}. Архитектура: 12 блоков, hidden size 768, MLP 3072, 12 голов Attention; вход $224\times224$, патчи $16\times16$, 196 патчей и CLS. После замены головы на $768\to101$ модель содержит 85\,876\,325 параметров до добавления LoRA.
+
+\textbf{Baseline LP:} обучается только новая линейная голова из 77\,669 параметров. Он показывает, насколько адаптация внутренних матриц улучшает уже предобученные признаки. Текстовый токенизатор не используется; изображения преобразуются в патчи.
+
+\section{Данные}
+Food-101 содержит 101 класс и 101\,000 изображений~\cite{food}. Из официального train (75\,750) фиксированно отобраны по 200 изображений класса: 180 train и 20 validation, всего 18\,180/2\,020. Выбор PCG64, seed 42; сохранены ID, метки и SHA256. Остаток train не используется. Весь официальный test (в Hugging Face split \texttt{validation}) --- 25\,250 изображений, по 250 на класс.
+
+Train: RGB, случайный crop $224\times224$, horizontal flip $p=0{,}5$, нормализация mean/std $0{,}5$. Val/test: resize короткой стороны до 224, center crop 224 и та же нормализация. Полные параметры --- приложение~\ref{app:repro}. Синтетических научных данных нет. Точных совпадений байтов изображений test с выбранными train/val и дубликатов внутри test не найдено.
+
+\clearpage
+\section{Методика эксперимента}
+\textbf{Фактор:} размещение LoRA~\cite{lora}. Attention адаптирует Q/K/V/O во всех 12 блоках (48 матриц); MLP --- обе линейные матрицы блока (24); Both --- все 72. Backbone, bias, LayerNorm и embeddings заморожены; голова обучается во всех вариантах. Для LoRA $\Delta W=(\alpha/r)BA$, $\alpha=r$, начальное $B=0$, dropout $0{,}1$; rsLoRA, DoRA и квантование не используются.
+
+\begin{table}[H]\centering\caption{Шесть уникальных конфигураций и выбранные LR.}
+\ConfigurationTable
+\end{table}
+\tabnote{Iso: A-iso/M-iso/B-iso имеют по 1\,552\,229 обучаемых параметров с головой. B-iso делит LoRA-бюджет 50/50. Rank16: A-16/M-iso/B-16; M-16 и M-iso --- одна модель на seed, повторно не обучалась.}
+
+\textbf{Общие условия:} 10 эпох, без early stopping; AdamW, $\beta=(0{,}9;0{,}999)$, $\epsilon=10^{-8}$, weight decay 0, clipping 1. Линейный LR decay до нуля, warmup 0. Microbatch 16, accumulation 32, effective batch 512; 36 шагов на эпоху, 360 на run. Последняя группа из 260 изображений учитывается по числу примеров. Веса/optimizer states FP32, AMP FP16, SDPA, TF32 off, workers 0; evaluation batch 32.
+
+\textbf{LR-поиск:} четыре кандидата $\{10^{-4},10^{-3},10^{-2},3\cdot10^{-2}\}$ на метод, seed 142, по 10 эпох. Выбор по максимальному val correct count, при равенстве --- меньший LR. Из 24 проб 19 валидны; пять LoRA-проб с LR $0{,}03$ дали нечисловые logits и исключены из выбора (приложение~\ref{app:lr}).
+
+\textbf{Final:} шесть методов $\times$ seeds 42/43/44 = 18 новых обучений с pretrained, без переноса LR-весов. Best выбирается по val после каждой эпохи, tie --- более ранняя эпоха. Все десять эпох выполнены; всего 6\,480 применённых шагов, AMP skips 0. До test зафиксированы план, LR, веса и отдельный evaluation freeze.
+
+Seed 42 обучен на RTX 4070 Ti/Windows; seeds 43/44 --- на RTX 3060/Linux. Назначенные RTX 3090 final-задачи перенесены на RTX 3060 с сохранением плана и provenance. Все test-оценки выполнены на одной RTX 3060.
+
+\clearpage
+\section{Метрики}
+Главная метрика --- top-1 test accuracy: доля правильных ответов, среднее и выборочное SD ($ddof=1$) по трём seed. SD не является доверительным интервалом. Дополнительно описаны macro-F1, cross-entropy, ошибки по классам, обучаемые параметры, размер FP32-экспорта, фактические время и VRAM.
+
+Масштаб адаптации описывает $R=\|\Delta W\|_F/\|W_{\rm base}\|_F$, без классификатора. Для группы матриц:
+\[
+ R_G=\sqrt{\frac{\sum_{j\in G}\|\Delta W_j\|_F^2}{\sum_{j\in G}\|W_j\|_F^2}}.
+\]
+Это отношение норм, не доля изменённых параметров и не причинная важность слоя. $BA$ вычислено в FP32, суммы квадратов --- FP64.
+
+\section{Результаты}
+\begin{table}[H]\centering\caption{Test на 25\,250 изображениях: среднее $\pm$ SD по трём seed.}
+\ResultsTable
+\end{table}
+\begin{table}[H]\centering\caption{Относительные нормы best-LoRA, среднее $\pm$ SD.}
+\NormTable
+\end{table}
+\tabnote{$R_{\rm active}$ агрегирует все активные targets. Отсутствующая группа отмечена прочерком; у LP нет LoRA. Знаменатели Attention и MLP различаются.}
+
+MLP-only имеет наибольшие средние accuracy и macro-F1. Все LoRA дают описательный прирост к LP от 1{,}956 до 2{,}514 п.п. У M-iso наибольший SD accuracy среди адаптеров: 0{,}329 п.п.; у B-iso --- 0{,}078 п.п. По отдельным seed, времени, размеру весов и динамике обучения результаты приведены в приложениях~\ref{app:curves}--\ref{app:norms}.
+
+\clearpage
+\section{Анализ результатов}
+Внутри каждой серии заранее заданы пары A--M, A--B, M--B: три пары на три seed, всего 18 exact two-sided McNemar с одной поправкой Holm~\cite{mcnemar,holm}. LP сравнивается описательно, без дополнительных p-values. Сопоставляются правильность ответов на одних ID и метках.
+
+Для шести пар выполнен стратифицированный по классу парный bootstrap: 5\,000 повторов, seed 2026. Сначала разность правильности каждого изображения усредняется по трём обученным seed; затем внутри каждого класса выбираются 250 изображений с возвращением, с общими индексами. Интервалы условны на этих моделях и не имеют совместного 95\%-покрытия.
+
+\begin{table}[H]\centering\caption{Разность left$-$right; Holm: seed со значимым отличием при $\alpha=0{,}05$.}
+\PairedTable
+\end{table}
+
+\textbf{Равные параметры.} MLP выше Attention на 0{,}462 п.п. и Both на 0{,}428 п.п. во всех трёх seed. Bootstrap поддерживает положительный эффект для этих обученных моделей; после Holm оба различия значимы только у seed 42. Both-iso и Attention близки: средняя разница 0{,}034 п.п. Это результат конкретного разделения бюджета Both 50/50.
+
+\textbf{Ранг 16.} MLP и Both близки: MLP$-$Both = $+0{,}055$ п.п., интервал включает ноль, знак меняется между seed. B-16 имеет в 1{,}8 раза больше LoRA-параметров. Both выше Attention во всех seed, но после Holm ни одно из трёх отличий не значимо (минимальный $p=0{,}050593$). Незначимость не доказывает эквивалентности.
+
+\textbf{Динамика и нормы.} У 10/18 моделей best приходится на эпоху 10; B-iso --- на 10 во всех seed. У восьми моделей best раньше, позднее ухудшение accuracy не более 0{,}594 п.п. Общий бюджет не гарантирует сходимости. Нормы M-iso/A-16 около 37--39\%, остальных --- 4--6\%; одновременно выбранные LR различаются в десять раз. Большая норма сама по себе не объясняет качество.
+
+\clearpage
+\section{Ограничения эксперимента}
+Три seed, один backbone и один split ограничивают обобщение. Seed связан с GPU/ОС; в preflight разных ПК при общем seed различались хэши начальной головы, величина расхождения не измерена. LR-поиск также распределён между платформами. Сетка LR и лимит 10 эпох ограничены. Rank16 смешивает размещение с числом параметров; iso исследует одно распределение Both. Пять невалидных LR-проб сохранены как исходы. Full fine-tuning, другие backbone/dataset и полный rank sweep не проводились.
+
+\section{Выводы}
+\begin{enumerate}
+\item В iso MLP-only лучший по accuracy во всех seed: \mbox{$87{,}147\pm0{,}329\%$}. Устойчивость эффекта на новых обучениях не доказана.
+\item При ранге 16 MLP и Both близки по качеству; MLP требует меньше параметров и времени test. Для текущих условий это наиболее экономичный из этих двух вариантов.
+\item Увеличение бюджета Both с iso до rank16 сопровождается ростом средней accuracy, но одновременно меняет ранги; отдельного подтверждающего теста этой пары не планировалось.
+\item Место LoRA следует оценивать вместе с бюджетом, LR и динамикой. Ни больший ранг, ни большая норма обновления не гарантируют преимущество.
+\end{enumerate}
+
+\section{Воспроизводимость}
+\noindent Код: \url{https://github.com/Ilyapodm/LoRA_MLP_vs_Attention}.
+
+Планы, manifest, исходные best, predictions и checksums сохранены отдельно. Скрипты, версии, model/dataset revisions и архивы перечислены в приложении~\ref{app:repro}. Отчёт не использует новых test-прогонов; таблицы построены из проверенных артефактов.
+
+\section{Вклад участников команды}
+\noindent\textit{Примерное распределение ролей для согласования командой.}
+\begin{table}[H]\centering
+\small\setstretch{1.05}
+\begin{tabular}{>{\raggedright\arraybackslash}p{3.4cm}>{\raggedright\arraybackslash}p{11.2cm}}
+\toprule Роль & Зона ответственности \\ \midrule
+Участник 1: методика & Исследовательские вопросы, контроль бюджета, протокол и статистический план.\\
+Участник 2: данные & Manifest, preprocessing, проверки разбиения и идентичности изображений.\\
+Участник 3: реализация & LoRA-конфигурации, обучение, сохранение best и тесты кода.\\
+Участник 4: эксперименты & Preflight, LR/final-очереди, сбор результатов и контроль окружения.\\
+Участник 5: анализ & Test-метрики, нормы, статистика, графики и итоговый отчёт.\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\clearpage
+\appendix
+\section{Подбор learning rate}\label{app:lr}
+\begin{table}[H]\centering\caption{Best val accuracy, \%, seed 142. Подчёркнут результат выбранного LR; NV --- нечисловые logits.}
+\LRTable
+\end{table}
+\tabnote{Каждый кандидат планировался на 10 эпох. Невалидная попытка расходует кандидата и не подменяется нулевой accuracy. LR 0{,}03 валиден только у LP; победителей на верхней границе расширенной сетки нет. Пилот v1 не объединён с v2.}
+\reportfigure{lr-validation}{1}{Validation-динамика всех 24 LR-проб. У численно невалидных проб линия показывает только доступную до сбоя часть; NV отмечает исход попытки.}
+
+\clearpage
+\section{Динамика final: validation accuracy}\label{app:curves}
+\reportfigure{final-validation}{1}{Все 18 final-кривых. Линии соответствуют seeds 42/43/44, крест отмечает best по validation. 36 шагов соответствуют одной эпохе; шкалы панелей индивидуальны. Test не участвует в выборе checkpoint.}
+\tabnote{Десять best на последней эпохе: ограничение бюджета, а не доказательство достижения максимального качества. Все методы обучены полные десять эпох.}
+
+\clearpage
+\section{Динамика train и validation loss}
+\reportfigure{train-validation-loss}{1}{Предопределённый seed 42. Train loss сглажен по десяти последовательным optimizer steps; val loss измерен после каждой эпохи.}
+\tabnote{Train loss получен в процессе обучения с меняющимися весами, аугментациями и dropout; он не является post-epoch оценкой фиксированной модели на всём train. Разрыв train/val нельзя интерпретировать без учёта этих различий.}
+
+\clearpage
+\section{Индивидуальные результаты и затраты}\label{app:cost}
+\begin{table}[H]\centering\caption{Test accuracy, \%, и эпохи выбранных checkpoint.}
+\SeedTable
+\end{table}
+\reportfigure{test-accuracy}{1}{Крупные точки и отрезки --- среднее и выборочное SD; малые точки --- отдельные seed. M-iso используется в обеих сериях как одна и та же конфигурация.}
+\begin{table}[H]\centering\caption{Фактические затраты: train wall job и отдельный test pipeline.}
+\ResourceTable
+\end{table}
+\tabnote{3060: среднее train seeds 43/44; 4070 Ti: seed 42. Train включает все 10 эпох, validation и save. Все test выполнены на одной 3060; время включает decoding, preprocessing, передачи и метрики, это не чистая GPU latency. Peak allocated относится к train job и включает val; reserved хранится в исходных таблицах. MB=$10^6$ байт, GiB=$2^{30}$ байт. Сравнение разных ПК не даёт строгого рейтинга скорости.}
+
+\clearpage
+\section{Парная статистика всех сравнений}\label{app:stats}
+\begin{table}[H]\centering\caption{Exact McNemar и одна Holm-коррекция по всем 18 тестам.}
+\McNemarTable
+\end{table}
+\tabnote{$b$: left верен, right ошибочен; $c$: left ошибочен, right верен. Оба счётчика построены по тем же 25\,250 изображениям. Не суммировать 3 seed как независимые изображения. После Holm значимы четыре теста; $0{,}050593>0{,}05$. McNemar условен на конкретном обученном seed.}
+\reportfigure{paired-effects}{1}{Средние парные эффекты и percentile 95\%-интервалы bootstrap. Интервалы описательные, условны на трёх обученных моделях; полного покрытия вариативности будущих обучений нет.}
+
+\clearpage
+\section{Нормы по слоям и ошибки по классам}\label{app:norms}
+\reportfigure{both-heatmaps}{1}{Заранее заданные Both heatmap, seed 42, единая цветовая шкала. Q/K/V/O --- Attention; MLP 1/2 --- две линейные матрицы. Классификатор исключён.}
+В Both относительные нормы выше ближе к последним блокам. Это описывает масштаб обновлений, но не доказывает причинную важность слоёв. Нормы всех 15 LoRA-моделей, включая остальные seed, сохранены для 792 матриц; усреднения невзвешенных процентов матриц не применяются.
+\begin{table}[H]\centering\caption{Три класса с минимальным средним recall каждого метода, \%.}
+\ClassTable
+\end{table}
+\tabnote{Каждый recall рассчитан на 250 изображениях класса и затем усреднён по seed. Это дополнительная post-test описательная метрика. Из-за равной поддержки классов macro-recall равен accuracy, weighted-F1 --- macro-F1. Top5/ECE/AUROC/Brier по сохранённым top1 predictions восстановить нельзя: logits не сохранялись.}
+
+\clearpage
+\section{Материалы воспроизводимости}\label{app:repro}
+\begingroup\raggedright
+\textbf{Модель и данные.} Model/processor revision:\\
+\texttt{b4569560a39a0f1af58e3ddaf17facf20ab919b0}.\\
+Dataset revision:\\
+\texttt{83488de741c1bd1ce27aa6a2b33e19c7bdf92ca9}.\\
+Идентификаторы: \texttt{google/vit-base-patch16-224-in21k}, \texttt{ethz/food101}.
+
+\textbf{Точные transforms.} Train: RandomResizedCrop(224), scale $(0{,}08;1)$, ratio $(3/4;4/3)$, BILINEAR/antialias; HorizontalFlip(0{,}5); ToTensor FP32; Normalize(mean/std=$0{,}5$). Val/test: Resize(224) короткой стороны, CenterCrop(224), та же интерполяция и нормализация. Порядок и train-аугментации зависят от seed/epoch/sample ID; одинаковые dropout masks между методами не обещаются.
+
+\textbf{Окружение.} Python 3.12 (4070 Ti: 3.12.0; локальная 3060: 3.12.13), PyTorch 2.8.0+cu126, CUDA 12.6, torchvision 0.23.0, transformers 4.57.1, PEFT 0.17.1, accelerate 1.10.1, datasets 4.2.0, NumPy 2.2.6, Pillow 11.3.0, safetensors 0.6.2, huggingface-hub 0.35.3. Графики отчёта: matplotlib 3.10.8, отдельно от training environment.
+
+\textbf{Этапы кода.} \path{data.py}: manifest; \path{study_queue.py}: LR/final-план и очередь; \path{evaluate.py}: gate, загрузка best, validation-проверка и test; \path{study_analysis.py}: нормы и статистика; \path{reports/final-v2/build_assets.py}: таблицы и графики отчёта. Команды запуска и порядок freeze приведены в \path{lora_docs_updated/09-v2-runs.md}, \path{13-evaluation.md}, \path{14-final-analysis.md}.
+
+\textbf{Артефакты:}
+\begin{itemize}
+\item \path{artifacts/training-complete-v2.zip}: LR/final best и метаданные.
+\item \path{artifacts/test-results-v2.zip}: predictions и sealed test.
+\item \path{artifacts/final-analysis-v2.zip}: нормы, статистика, код и графики.
+\end{itemize}
+Receipt-файлы содержат SHA256; исходные training/test файлы не переписаны. Основные таблицы анализа: \path{run-metrics.csv}, \path{norm-matrices.csv}, \path{mcnemar-holm.csv}, \path{per-class-runs.csv}; подробные значения --- \path{analysis.json}.
+
+\textbf{Контроль.} 46 unit/integration tests: 45 прошли, один CUDA-only пропущен в CPU sandbox. Независимо сверены macro-F1 всех 18 моделей, первые 10 bootstrap draws, интервалы и 264 матрицы пяти seed-42 моделей с PEFT \texttt{get\_delta\_weight}. Повторно проверены 369 исходных файлов. Записи \texttt{ANALYZED}, \texttt{checksums.json} и verification receipt фиксируют завершение численного этапа.
+\endgroup
+
+\clearpage
+\begin{thebibliography}{9}
+\raggedright
+\bibitem{lora} Hu E. J. et al. LoRA: Low-Rank Adaptation of Large Language Models. 2021. \url{https://arxiv.org/abs/2106.09685}.
+\bibitem{vit} Dosovitskiy A. et al. An Image is Worth 16x16 Words: Transformers for Image Recognition at Scale. 2020. \url{https://arxiv.org/abs/2010.11929}.
+\bibitem{model} Карточка google/vit-base-patch16-224-in21k. \url{https://huggingface.co/google/vit-base-patch16-224-in21k}.
+\bibitem{food} ETH Zurich. Food-101: карточка набора данных. Официальный train содержит шум и ошибочные метки; test вручную проверен. \url{https://huggingface.co/datasets/ethz/food101}.
+\bibitem{mcnemar} Statsmodels: exact McNemar test. \url{https://www.statsmodels.org/stable/generated/statsmodels.stats.contingency_tables.mcnemar.html}.
+\bibitem{holm} Statsmodels: multiple testing corrections, Holm. \url{https://www.statsmodels.org/stable/generated/statsmodels.stats.multitest.multipletests.html}.
+\end{thebibliography}
+\end{document}

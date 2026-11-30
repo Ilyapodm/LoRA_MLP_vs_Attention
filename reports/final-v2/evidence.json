@@ -1,0 +1,19 @@
+{
+  "analysis_checksums_sha256": "ec1614fdd3d8aec0cca3dce95d653df391f49eac3820e86bc9587d30239e0ca7",
+  "analysis_json_sha256": "105348405482fbe8b03219288f8b83fbb905343c2eaaa99e2fff8dc1be602ead",
+  "training_audit_sha256": "a45fa93b75cc390d79df3ae39e28108afe5dc5db8e68a6c9cb7d7e5ea49b882c",
+  "lr_selection_sha256": "ea272164e18417b8a743dab36feea2bbb379f7963a531045ffcd095ce82a2a99",
+  "final_plan_hash": "ba2bad270be6123061f477f837a0d5afa433ef704976fca5124624144b9f8988",
+  "models": 18,
+  "lora_models": 15,
+  "norm_matrices": 792,
+  "test_rows_per_model": 25250,
+  "final_updates": 6480,
+  "best_at_epoch10": 10,
+  "lr_outcomes": {
+    "valid": 19,
+    "numerical_invalid": 5
+  },
+  "hypothesis_note": "No directional winner prediction was recorded in the pre-test protocol.",
+  "contribution_note": "Five anonymous example responsibility roles; not a factual attribution of completed work."
+}

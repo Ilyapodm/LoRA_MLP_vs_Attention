@@ -1,0 +1,163 @@
+\newcommand{\ConfigurationTable}{%
+\begingroup\small\setlength{\tabcolsep}{5pt}
+\begin{tabular}{lrrrr}
+\toprule
+Метод & $r_A/r_M$ & LoRA-параметры & С головой & LR \\
+\midrule
+LP & 0/0 & 0 & 77\,669 & $0{,}010$ \\
+A-iso & 20/0 & 1\,474\,560 & 1\,552\,229 & $0{,}001$ \\
+M-iso & 0/16 & 1\,474\,560 & 1\,552\,229 & $0{,}010$ \\
+B-iso & 10/8 & 1\,474\,560 & 1\,552\,229 & $0{,}001$ \\
+A-16 & 16/0 & 1\,179\,648 & 1\,257\,317 & $0{,}010$ \\
+B-16 & 16/16 & 2\,654\,208 & 2\,731\,877 & $0{,}001$ \\
+\bottomrule
+\end{tabular}
+\endgroup
+}
+
+\newcommand{\ResultsTable}{%
+\begingroup\small\setlength{\tabcolsep}{5pt}
+\begin{tabular}{lrrr}
+\toprule
+Метод & Accuracy, \% & Macro-F1, \% & Cross-entropy \\
+\midrule
+LP & $84{,}634\pm0{,}197$ & $84{,}597\pm0{,}197$ & $0{,}5507\pm0{,}0050$ \\
+A-iso & $86{,}685\pm0{,}171$ & $86{,}649\pm0{,}157$ & $0{,}5248\pm0{,}0036$ \\
+M-iso & $87{,}147\pm0{,}329$ & $87{,}157\pm0{,}310$ & $0{,}4582\pm0{,}0066$ \\
+B-iso & $86{,}719\pm0{,}078$ & $86{,}683\pm0{,}080$ & $0{,}5202\pm0{,}0011$ \\
+A-16 & $86{,}590\pm0{,}100$ & $86{,}594\pm0{,}094$ & $0{,}4787\pm0{,}0009$ \\
+B-16 & $87{,}092\pm0{,}113$ & $87{,}074\pm0{,}106$ & $0{,}5080\pm0{,}0130$ \\
+\bottomrule
+\end{tabular}
+\endgroup
+}
+
+\newcommand{\NormTable}{%
+\begingroup\small\setlength{\tabcolsep}{5pt}
+\begin{tabular}{lrrr}
+\toprule
+Метод & $R_A$, \% & $R_M$, \% & $R_{\rm active}$, \% \\
+\midrule
+A-iso & $6{,}298\pm0{,}019$ & --- & $6{,}298\pm0{,}019$ \\
+M-iso & --- & $37{,}088\pm0{,}610$ & $37{,}088\pm0{,}610$ \\
+B-iso & $4{,}075\pm0{,}035$ & $3{,}889\pm0{,}018$ & $3{,}950\pm0{,}004$ \\
+A-16 & $39{,}486\pm0{,}248$ & --- & $39{,}486\pm0{,}248$ \\
+B-16 & $4{,}590\pm0{,}063$ & $4{,}879\pm0{,}114$ & $4{,}788\pm0{,}090$ \\
+\bottomrule
+\end{tabular}
+\endgroup
+}
+
+\newcommand{\PairedTable}{%
+\begingroup\small\setlength{\tabcolsep}{5pt}
+\begin{tabular}{llrrl}
+\toprule
+Серия & Пара & $\Delta$, п.п. & Bootstrap 95\%, п.п. & Holm: seed \\
+\midrule
+iso & A-iso$-$M-iso & $-0{,}462$ & $[-0{,}731;\ -0{,}205]$ & 42 \\
+iso & A-iso$-$B-iso & $-0{,}034$ & $[-0{,}211;\ 0{,}140]$ & --- \\
+iso & M-iso$-$B-iso & $0{,}428$ & $[0{,}169;\ 0{,}689]$ & 42 \\
+rank16 & A-16$-$M-iso & $-0{,}557$ & $[-0{,}783;\ -0{,}346]$ & 42, 44 \\
+rank16 & A-16$-$B-16 & $-0{,}502$ & $[-0{,}778;\ -0{,}231]$ & --- \\
+rank16 & M-iso$-$B-16 & $0{,}055$ & $[-0{,}191;\ 0{,}308]$ & --- \\
+\bottomrule
+\end{tabular}
+\endgroup
+}
+
+\newcommand{\SeedTable}{%
+\begingroup\small\setlength{\tabcolsep}{5pt}
+\begin{tabular}{lrrrr}
+\toprule
+Метод & Seed 42 & Seed 43 & Seed 44 & Best epoch 42/43/44 \\
+\midrule
+LP & $84{,}543$ & $84{,}859$ & $84{,}499$ & 7/10/8 \\
+A-iso & $86{,}499$ & $86{,}721$ & $86{,}836$ & 9/9/10 \\
+M-iso & $87{,}465$ & $86{,}808$ & $87{,}168$ & 10/8/10 \\
+B-iso & $86{,}689$ & $86{,}661$ & $86{,}808$ & 10/10/10 \\
+A-16 & $86{,}705$ & $86{,}523$ & $86{,}543$ & 10/10/10 \\
+B-16 & $87{,}204$ & $87{,}093$ & $86{,}978$ & 9/9/7 \\
+\bottomrule
+\end{tabular}
+\endgroup
+}
+
+\newcommand{\LRTable}{%
+\begingroup\small\setlength{\tabcolsep}{5pt}
+\begin{tabular}{lrrrr}
+\toprule
+Метод & $10^{-4}$ & $10^{-3}$ & $10^{-2}$ & $3\cdot10^{-2}$ \\
+\midrule
+LP & $66{,}19$ & $75{,}00$ & \underline{$79{,}95$} & $79{,}55$ \\
+A-iso & $66{,}68$ & \underline{$81{,}34$} & $80{,}30$ & NV \\
+M-iso & $66{,}73$ & $81{,}78$ & \underline{$82{,}08$} & NV \\
+B-iso & $67{,}03$ & \underline{$82{,}48$} & $81{,}73$ & NV \\
+A-16 & $67{,}18$ & $80{,}69$ & \underline{$81{,}73$} & NV \\
+B-16 & $66{,}09$ & \underline{$82{,}52$} & $80{,}89$ & NV \\
+\bottomrule
+\end{tabular}
+\endgroup
+}
+
+\newcommand{\ResourceTable}{%
+\begingroup\small\setlength{\tabcolsep}{5pt}
+\begin{tabular}{lrrrrr}
+\toprule
+Метод & \shortstack{Train, мин\\3060} & \shortstack{Train, мин\\4070 Ti} & \shortstack{Train peak\\3060, GiB} & \shortstack{Test, с\\3060} & \shortstack{Веса\\MB} \\
+\midrule
+LP & $15{,}21$ & $19{,}75$ & $0{,}911$ & $116{,}69$ & $0{,}311$ \\
+A-iso & $29{,}17$ & $29{,}40$ & $1{,}845$ & $133{,}78$ & $6{,}223$ \\
+M-iso & $30{,}48$ & $46{,}20$ & $1{,}957$ & $132{,}97$ & $6{,}216$ \\
+B-iso & $36{,}75$ & $33{,}27$ & $2{,}313$ & $148{,}37$ & $6{,}229$ \\
+A-16 & $29{,}58$ & $30{,}52$ & $1{,}839$ & $128{,}99$ & $5{,}043$ \\
+B-16 & $36{,}71$ & $46{,}66$ & $2{,}335$ & $149{,}73$ & $10{,}948$ \\
+\bottomrule
+\end{tabular}
+\endgroup
+}
+
+\newcommand{\McNemarTable}{%
+\begingroup\small\setlength{\tabcolsep}{5pt}
+\begin{tabular}{lllrrrr}
+\toprule
+Серия & Пара & Seed & $b$ & $c$ & $p$ & $p_{\rm Holm}$ \\
+\midrule
+iso & A-iso$-$M-iso & 42 & 1029 & 1273 & $3.99\cdot10^{-07}$ & $0{,}000007$ \\
+iso & A-iso$-$M-iso & 43 & 1169 & 1191 & $0{,}665548$ & $1{,}000000$ \\
+iso & A-iso$-$M-iso & 44 & 1108 & 1192 & $0{,}083488$ & $0{,}834884$ \\
+iso & A-iso$-$B-iso & 42 & 586 & 634 & $0{,}178406$ & $1{,}000000$ \\
+iso & A-iso$-$B-iso & 43 & 600 & 585 & $0{,}684250$ & $1{,}000000$ \\
+iso & A-iso$-$B-iso & 44 & 613 & 606 & $0{,}863564$ & $1{,}000000$ \\
+iso & M-iso$-$B-iso & 42 & 1239 & 1043 & $0{,}000044$ & $0{,}000707$ \\
+iso & M-iso$-$B-iso & 43 & 1196 & 1159 & $0{,}458195$ & $1{,}000000$ \\
+iso & M-iso$-$B-iso & 44 & 1178 & 1087 & $0{,}058591$ & $0{,}644497$ \\
+rank16 & A-16$-$M-iso & 42 & 969 & 1161 & $0{,}000035$ & $0{,}000588$ \\
+rank16 & A-16$-$M-iso & 43 & 1100 & 1172 & $0{,}136326$ & $1{,}000000$ \\
+rank16 & A-16$-$M-iso & 44 & 998 & 1156 & $0{,}000714$ & $0{,}010709$ \\
+rank16 & A-16$-$B-16 & 42 & 1153 & 1279 & $0{,}011239$ & $0{,}146106$ \\
+rank16 & A-16$-$B-16 & 43 & 1136 & 1280 & $0{,}003614$ & $0{,}050593$ \\
+rank16 & A-16$-$B-16 & 44 & 1134 & 1244 & $0{,}025382$ & $0{,}304587$ \\
+rank16 & M-iso$-$B-16 & 42 & 1135 & 1069 & $0{,}166176$ & $1{,}000000$ \\
+rank16 & M-iso$-$B-16 & 43 & 1103 & 1175 & $0{,}136843$ & $1{,}000000$ \\
+rank16 & M-iso$-$B-16 & 44 & 1161 & 1113 & $0{,}324328$ & $1{,}000000$ \\
+\bottomrule
+\end{tabular}
+\endgroup
+}
+
+\newcommand{\ClassTable}{%
+\begingroup\small\setlength{\tabcolsep}{5pt}
+\begin{tabular}{llll}
+\toprule
+Метод & Класс 1 & Класс 2 & Класс 3 \\
+\midrule
+LP & steak 50,5\% & pork\_chop 51,2\% & ravioli 57,6\% \\
+A-iso & pork\_chop 53,7\% & steak 58,7\% & tuna\_tartare 62,1\% \\
+M-iso & pork\_chop 60,9\% & steak 61,3\% & bread\_pudding 69,5\% \\
+B-iso & pork\_chop 54,4\% & steak 55,9\% & tuna\_tartare 63,1\% \\
+A-16 & steak 59,2\% & pork\_chop 61,1\% & bread\_pudding 66,5\% \\
+B-16 & steak 55,6\% & pork\_chop 57,2\% & tuna\_tartare 64,3\% \\
+\bottomrule
+\end{tabular}
+\endgroup
+}
