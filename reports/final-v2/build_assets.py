@@ -69,8 +69,11 @@ def main():
     rows=[]
     for name in NAMES:
         m=analysis['methods'][name]
-        rows.append([name,pm(m['accuracy'],100),pm(m['macro_f1'],100),pm(m['test_cross_entropy'],digits=4)])
-    macros['ResultsTable']=table(['Метод',r'Accuracy, \%',r'Macro-F1, \%','Cross-entropy'],rows)
+        delta = 100*(m['accuracy']['mean']-analysis['methods']['LP']['accuracy']['mean'])
+        rows.append([name,pm(m['accuracy'],100), '$'+number(delta,2)+'$',
+                     pm(m['macro_f1'],100),pm(m['test_cross_entropy'],digits=4)])
+    macros['ResultsTable']=table(['Метод',r'Accuracy, \%',r'$\Delta_{\rm LP}$, п.п.',
+                                  r'Macro-F1, \%','Cross-entropy'],rows)
     rows=[]
     for name in NAMES[1:]:
         n=analysis['methods'][name]['norms']
@@ -207,7 +210,7 @@ def main():
         'best_at_epoch10':sum(r['metrics']['best_epoch']==10 for r in training['runs']),
         'lr_outcomes':dict(Counter(r['status']['status'] for r in selection['trials'])),
         'hypothesis_note':'No directional winner prediction was recorded in the pre-test protocol.',
-        'contribution_note':'Five anonymous example responsibility roles; not a factual attribution of completed work.'}
+        'contribution_note':'Detailed contribution table in report.tex; five full-name fields left blank.'}
     (HERE/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
     print(json.dumps(evidence,indent=2))
 

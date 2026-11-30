@@ -31,6 +31,11 @@
 \makeatother
 \newcommand{\tabnote}[1]{\par\noindent{\footnotesize\setstretch{1.05}#1\par}}
 \newcommand{\reportfigure}[3]{\begin{figure}[H]\centering\includegraphics[width=#2\linewidth]{figures/#1.pdf}\caption{#3}\end{figure}}
+\newcommand{\participantOne}{\rule{4cm}{0.4pt}}
+\newcommand{\participantTwo}{\rule{4cm}{0.4pt}}
+\newcommand{\participantThree}{\rule{4cm}{0.4pt}}
+\newcommand{\participantFour}{\rule{4cm}{0.4pt}}
+\newcommand{\participantFive}{\rule{4cm}{0.4pt}}
 \input{tables.tex}
 \begin{document}
 \hypersetup{pageanchor=false}
@@ -41,11 +46,14 @@
 {\LARGE\textbf{Итоговый отчёт по исследовательскому проекту}}\\[1.5cm]
 {\Large\textbf{Размещение LoRA в Attention и MLP:\\качество и затраты адаптации\\Vision Transformer к Food-101}}\\[1.2cm]
 \end{center}
-\noindent\textbf{Команда:} пять участников.\\
-Персональные данные в данной версии не приводятся.\\[0.4cm]
-\textbf{Эксперимент:} food101-local-v2.\\
-\textbf{Состояние:} 24 LR-пробы, 18 final-моделей, test и численный анализ завершены.\\
-\textbf{Дата отчёта:} 30 ноября 2026 года.
+\noindent\textbf{Команда:}\\
+\begin{tabular}{l}
+\participantOne\\
+\participantTwo\\
+\participantThree\\
+\participantFour\\
+\participantFive
+\end{tabular}\\[0.4cm]
 \vfill
 \begin{center}Москва, 2026\end{center}
 \end{titlepage}
@@ -67,7 +75,11 @@
 \textbf{Baseline LP:} обучается только новая линейная голова из 77\,669 параметров. Он показывает, насколько адаптация внутренних матриц улучшает уже предобученные признаки. Текстовый токенизатор не используется; изображения преобразуются в патчи.
 
 \section{Данные}
-Food-101 содержит 101 класс и 101\,000 изображений~\cite{food}. Из официального train (75\,750) фиксированно отобраны по 200 изображений класса: 180 train и 20 validation, всего 18\,180/2\,020. Выбор PCG64, seed 42; сохранены ID, метки и SHA256. Остаток train не используется. Весь официальный test (в Hugging Face split \texttt{validation}) --- 25\,250 изображений, по 250 на класс.
+Food-101 содержит 101 класс и 101\,000 изображений~\cite{food}. Из официального train (75\,750) отобраны по 200 изображений класса: 180 train и 20 validation, всего 18\,180/2\,020. Остаток train не используется. Весь официальный test (в Hugging Face split \texttt{validation}) --- 25\,250 изображений, по 250 на класс.
+
+Исходные строки train группируются по метке с сохранением порядка строк. Один генератор NumPy Generator(PCG64(42)) последовательно используется при обходе классов 0--100. В каждом классе переставляются все индексы; первые 200 выбираются, из них первые 180 идут в train, следующие 20 --- в validation. ID, метки и SHA256 изображений сохраняются в manifest; разбиение повторно используется во всех запусках. Seed разбиения и seeds обучения выполняют разные функции: смена seed обучения не меняет выборку.
+
+Внутренняя validation получена из официального train, содержащего шум, включая ошибочные метки; официальный test прошёл ручную проверку~\cite{food}. Это различие может вносить вклад в разрыв validation/test accuracy; величина вклада отдельно не оценивалась.
 
 Train: RGB, случайный crop $224\times224$, horizontal flip $p=0{,}5$, нормализация mean/std $0{,}5$. Val/test: resize короткой стороны до 224, center crop 224 и та же нормализация. Полные параметры --- приложение~\ref{app:repro}. Синтетических научных данных нет. Точных совпадений байтов изображений test с выбранными train/val и дубликатов внутри test не найдено.
 
@@ -83,6 +95,8 @@ Train: RGB, случайный crop $224\times224$, horizontal flip $p=0{,}5$, �
 \textbf{Общие условия:} 10 эпох, без early stopping; AdamW, $\beta=(0{,}9;0{,}999)$, $\epsilon=10^{-8}$, weight decay 0, clipping 1. Линейный LR decay до нуля, warmup 0. Microbatch 16, accumulation 32, effective batch 512; 36 шагов на эпоху, 360 на run. Последняя группа из 260 изображений учитывается по числу примеров. Веса/optimizer states FP32, AMP FP16, SDPA, TF32 off, workers 0; evaluation batch 32.
 
 \textbf{LR-поиск:} четыре кандидата $\{10^{-4},10^{-3},10^{-2},3\cdot10^{-2}\}$ на метод, seed 142, по 10 эпох. Выбор по максимальному val correct count, при равенстве --- меньший LR. Из 24 проб 19 валидны; пять LoRA-проб с LR $0{,}03$ дали нечисловые logits и исключены из выбора (приложение~\ref{app:lr}).
+
+Сравниваются конфигурации после одинаковой процедуры подбора LR. Различия характеризуют размещение и распределение рангов при этой процедуре настройки; эффект размещения при одном фиксированном LR отдельно не оценивался.
 
 \textbf{Final:} шесть методов $\times$ seeds 42/43/44 = 18 новых обучений с pretrained, без переноса LR-весов. Best выбирается по val после каждой эпохи, tie --- более ранняя эпоха. Все десять эпох выполнены; всего 6\,480 применённых шагов, AMP skips 0. До test зафиксированы план, LR, веса и отдельный evaluation freeze.
 
@@ -102,6 +116,7 @@ Seed 42 обучен на RTX 4070 Ti/Windows; seeds 43/44 --- на RTX 3060/Lin
 \begin{table}[H]\centering\caption{Test на 25\,250 изображениях: среднее $\pm$ SD по трём seed.}
 \ResultsTable
 \end{table}
+\tabnote{$\Delta_{\rm LP}=\frac{100}{3}\sum_s(\mathrm{accuracy}_{m,s}-\mathrm{accuracy}_{\rm LP,s})$ --- средняя парная разница в п.п. по одинаковым seed, округлённая до двух знаков. Сравнения с LP описательные, без дополнительных p-values.}
 \begin{table}[H]\centering\caption{Относительные нормы best-LoRA, среднее $\pm$ SD.}
 \NormTable
 \end{table}
@@ -127,12 +142,12 @@ MLP-only имеет наибольшие средние accuracy и macro-F1. В
 
 \clearpage
 \section{Ограничения эксперимента}
-Три seed, один backbone и один split ограничивают обобщение. Seed связан с GPU/ОС; в preflight разных ПК при общем seed различались хэши начальной головы, величина расхождения не измерена. LR-поиск также распределён между платформами. Сетка LR и лимит 10 эпох ограничены. Rank16 смешивает размещение с числом параметров; iso исследует одно распределение Both. Пять невалидных LR-проб сохранены как исходы. Full fine-tuning, другие backbone/dataset и полный rank sweep не проводились.
+Три seed, один backbone и один split ограничивают обобщение. Seed связан с GPU/ОС; в preflight разных ПК при общем seed различались хэши начальной головы, величина расхождения не измерена. Между запусками меняются и seed, и платформа, поэтому SD не изолирует эффект случайной инициализации. LR-поиск также распределён между платформами. Сетка LR и лимит 10 эпох ограничены. Rank16 смешивает размещение с числом параметров; iso исследует одно распределение Both. Пять невалидных LR-проб сохранены как исходы. Full fine-tuning, другие backbone/dataset и полный rank sweep не проводились.
 
 \section{Выводы}
 \begin{enumerate}
 \item В iso MLP-only лучший по accuracy во всех seed: \mbox{$87{,}147\pm0{,}329\%$}. Устойчивость эффекта на новых обучениях не доказана.
-\item При ранге 16 MLP и Both близки по качеству; MLP требует меньше параметров и времени test. Для текущих условий это наиболее экономичный из этих двух вариантов.
+\item При ранге 16 MLP-only показал близкую среднюю accuracy при меньшем числе обучаемых параметров и меньшем размере сохраняемых весов. Измеренное время test pipeline также ниже. Эквивалентность качества и универсальное преимущество по скорости не установлены.
 \item Увеличение бюджета Both с iso до rank16 сопровождается ростом средней accuracy, но одновременно меняет ранги; отдельного подтверждающего теста этой пары не планировалось.
 \item Место LoRA следует оценивать вместе с бюджетом, LR и динамикой. Ни больший ранг, ни большая норма обновления не гарантируют преимущество.
 \end{enumerate}
@@ -142,17 +157,17 @@ MLP-only имеет наибольшие средние accuracy и macro-F1. В
 
 Планы, manifest, исходные best, predictions и checksums сохранены отдельно. Скрипты, версии, model/dataset revisions и архивы перечислены в приложении~\ref{app:repro}. Отчёт не использует новых test-прогонов; таблицы построены из проверенных артефактов.
 
+\clearpage
 \section{Вклад участников команды}
-\noindent\textit{Примерное распределение ролей для согласования командой.}
 \begin{table}[H]\centering
 \small\setstretch{1.05}
-\begin{tabular}{>{\raggedright\arraybackslash}p{3.4cm}>{\raggedright\arraybackslash}p{11.2cm}}
-\toprule Роль & Зона ответственности \\ \midrule
-Участник 1: методика & Исследовательские вопросы, контроль бюджета, протокол и статистический план.\\
-Участник 2: данные & Manifest, preprocessing, проверки разбиения и идентичности изображений.\\
-Участник 3: реализация & LoRA-конфигурации, обучение, сохранение best и тесты кода.\\
-Участник 4: эксперименты & Preflight, LR/final-очереди, сбор результатов и контроль окружения.\\
-Участник 5: анализ & Test-метрики, нормы, статистика, графики и итоговый отчёт.\\
+\begin{tabular}{>{\raggedright\arraybackslash}p{4.2cm}>{\raggedright\arraybackslash}p{10.4cm}}
+\toprule Участник & Вклад в проект \\ \midrule
+\participantOne & Методика: постановка исследовательских вопросов; дизайн серий iso/rank16 и baseline LP; контроль параметров и числа обновлений; правила выбора LR и best; статистический план McNemar/Holm и bootstrap.\\[0.5em]
+\participantTwo & Данные: отбор Food-101 и manifest; train/validation-разбиение; preprocessing и управляемые аугментации; проверки ID, меток, хэшей и пересечений; фиксация model/dataset revisions.\\[0.5em]
+\participantThree & Реализация: сборка шести конфигураций и LoRA targets; проверка рангов и trainable parameters; Trainer, accumulation и AMP audit; выбор и экспорт best; unit/integration tests.\\[0.5em]
+\participantFour & Эксперименты: подготовка окружений и GPU preflight; выполнение распределённых LR/final-очередей; учёт технических попыток и переноса задач; сбор исходных артефактов, проверка комплектности и checksums.\\[0.5em]
+\participantFive & Оценка и анализ: загрузка best и test evaluation после freeze; парные сравнения, macro-F1 и ошибки по классам; нормы обновлений; графики и таблицы; интерпретация ограничений и подготовка отчёта.\\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -219,6 +234,12 @@ Dataset revision:\\
 
 \textbf{Этапы кода.} \path{data.py}: manifest; \path{study_queue.py}: LR/final-план и очередь; \path{evaluate.py}: gate, загрузка best, validation-проверка и test; \path{study_analysis.py}: нормы и статистика; \path{reports/final-v2/build_assets.py}: таблицы и графики отчёта. Команды запуска и порядок freeze приведены в \path{lora_docs_updated/09-v2-runs.md}, \path{13-evaluation.md}, \path{14-final-analysis.md}.
 
+\textbf{Версия кода.} Снимок репозитория с материалами исследования:\\
+\texttt{307335eb52d733b935d751174ca7ee35ee05a22e}.\\
+Он идентифицирует доступную версию материалов; вычислительная версия обучения определяется отдельно полем \texttt{common.source\_hash} в \path{final-runs-v2.json}:\\
+\path{4ca93496c63526e795ffef0f07adae2fde7f44adfb555d86f548eb92fe7a1c58}.\\
+Хэши отдельных исходников находятся в \texttt{source\_files} плана.
+
 \textbf{Артефакты:}
 \begin{itemize}
 \item \path{artifacts/training-complete-v2.zip}: LR/final best и метаданные.
@@ -226,6 +247,8 @@ Dataset revision:\\
 \item \path{artifacts/final-analysis-v2.zip}: нормы, статистика, код и графики.
 \end{itemize}
 Receipt-файлы содержат SHA256; исходные training/test файлы не переписаны. Основные таблицы анализа: \path{run-metrics.csv}, \path{norm-matrices.csv}, \path{mcnemar-holm.csv}, \path{per-class-runs.csv}; подробные значения --- \path{analysis.json}.
+
+Для чтения достаточно итогового PDF. Для пересборки нужны \path{reports/final-v2/} с таблицами, рисунками и шрифтами и Tectonic либо XeLaTeX; Python и веса не нужны. Для проверки чисел и повторной генерации таблиц нужны исходные артефакты и файлы, перечисленные в \path{input-index.json}. Локальные пути выше обозначают состав материалов, а не ссылки для скачивания. Пересборка PDF сама по себе не проверяет научные результаты.
 
 \textbf{Контроль.} 46 unit/integration tests: 45 прошли, один CUDA-only пропущен в CPU sandbox. Независимо сверены macro-F1 всех 18 моделей, первые 10 bootstrap draws, интервалы и 264 матрицы пяти seed-42 моделей с PEFT \texttt{get\_delta\_weight}. Повторно проверены 369 исходных файлов. Записи \texttt{ANALYZED}, \texttt{checksums.json} и verification receipt фиксируют завершение численного этапа.
 \endgroup
